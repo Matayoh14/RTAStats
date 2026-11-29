@@ -19,23 +19,25 @@ function Header() {
       <NavLink className="tab" to="/admin">
         Admin
       </NavLink>
-      {user ? (
-        <>
-          <NavLink className="nav-user">{user.email}</NavLink>
-          <button type="button tab" onClick={logout}>
-            Log out
-          </button>
-        </>
-      ) : (
-        <>
-          <NavLink className="tab" to="/login">
-            Log in
-          </NavLink>
-          <NavLink className="tab" to="/register">
-            Register
-          </NavLink>
-        </>
-      )}
+      <div className="nav-account">
+        {user ? (
+          <>
+            <span className="tab">{user.email}</span>
+            <button type="button" className="tab" onClick={logout}>
+              Log out
+            </button>
+          </>
+        ) : (
+          <>
+            <NavLink className="tab" to="/login">
+              Log in
+            </NavLink>
+            <NavLink className="tab" to="/register">
+              Register
+            </NavLink>
+          </>
+        )}
+      </div>
     </nav>
   );
 }

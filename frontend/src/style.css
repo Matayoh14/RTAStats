@@ -5,42 +5,38 @@
 }
 
 nav {
+  display: flex;
+    align-items: stretch;
   background-color: #f5ba13;
   margin: auto -16px;
   padding: 16px 32px;
   box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.3);
   color: #fff;
-    font-family: "McLaren", cursive;
+  font-family: "McLaren", cursive;
     font-weight: 200;
-    border: solid white;
-    border-width: 0px 1px 0px 0px;
 }
 
-nav button {
+.nav-account {
+  display: flex;
+  align-items: stretch;
+  margin-left: auto;
+}
+
+nav .tab {
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
   background: none;
   border: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  padding: 0px 20px;
-}
-
-nav a,
-nav a:visited,
-nav a:hover,
-nav a:active
-{
   color: #fff;
-  font-family: "McLaren", cursive;
-  font-weight: 200;
-  border: solid white;
-  border-width: 0px 1px 0px 0px;
-  padding: 0px 20px;
-  height: 100%;
+  font: inherit;
   text-decoration: none;
+  }
+    nav a.tab,
+    nav button.tab {
+      cursor: pointer;
 }
 
-header div.container {
-    display: flex;
-    margin: 20px;
+nav .tab+.tab {
+  border-left: 1px solid #fff;
 }

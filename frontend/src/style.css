@@ -9,6 +9,11 @@ nav {
   margin: auto -16px;
   padding: 16px 32px;
   box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+    font-family: "McLaren", cursive;
+    font-weight: 200;
+    border: solid white;
+    border-width: 0px 1px 0px 0px;
 }
 
 nav button {
@@ -17,7 +22,9 @@ nav button {
   color: inherit;
   font: inherit;
   cursor: pointer;
+  padding: 0px 20px;
 }
+
 nav a,
 nav a:visited,
 nav a:hover,

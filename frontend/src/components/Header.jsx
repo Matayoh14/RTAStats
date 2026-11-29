@@ -21,8 +21,8 @@ function Header() {
       </NavLink>
       {user ? (
         <>
-          <span className="nav-user tab">{user.email}</span>
-          <button type="button" onClick={logout}>
+          <NavLink className="nav-user">{user.email}</NavLink>
+          <button type="button tab" onClick={logout}>
             Log out
           </button>
         </>

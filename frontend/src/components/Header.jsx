@@ -3,7 +3,7 @@ import { useAuth } from "./AuthContext.jsx";
 import "../style.css";
 
 function Header() {
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
 
   return (
     <nav>
@@ -16,9 +16,11 @@ function Header() {
       <NavLink className="tab" to="/form">
         Input
       </NavLink>
-      <NavLink className="tab" to="/admin">
-        Admin
-      </NavLink>
+      {isAdmin && (
+        <NavLink className="tab" to="/admin">
+          Admin
+        </NavLink>
+      )}
       <div className="nav-account">
         {user ? (
           <>

@@ -39,6 +39,7 @@ public class SecurityConfig {
 				        // Any logged-in user can log a match
 				        .requestMatchers(HttpMethod.POST, "/api/matches").authenticated()
 				        // Everything else under /api (hero changes, listing/editing/deleting matches) is admin-only
+				        .requestMatchers("/api/me/**").authenticated()
 				        .requestMatchers("/api/**").hasRole("ADMIN")
 				        // Not an API call (for example Spring's /error page)
 				        .anyRequest().permitAll())

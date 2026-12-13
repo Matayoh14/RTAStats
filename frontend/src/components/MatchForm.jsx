@@ -143,165 +143,173 @@ function HeroInput({ value, onChange, label, error }) {
 
 // No props = "add a new match". Pass `match` to edit an existing one (and `onDone` to close the editor).
 // useState only reads its initial value once, so give the component key={match.id} when switching matches.
-function MatchForm({ match = null, onDone }) {
-    const queryClient = useQueryClient()
-    const isEditing = match !== null
-    const [initial] = useState(() => (match ? toFormState(match) : null))
-    const [victory, setVictory] = useState(initial?.victory ?? false)
-    const [firstPick, setFirstPick] = useState(initial?.firstPick ?? 'left')
-    const [sides, setSides] = useState(initial?.sides ?? emptySides())
-    const [submitted, setSubmitted] = useState(false)
+function MatchForm({ match = null, onDone, updateMatch = matchApi.update }) {
+  const queryClient = useQueryClient();
+  const isEditing = match !== null;
+  const [initial] = useState(() => (match ? toFormState(match) : null));
+  const [victory, setVictory] = useState(initial?.victory ?? false);
+  const [firstPick, setFirstPick] = useState(initial?.firstPick ?? "left");
+  const [sides, setSides] = useState(initial?.sides ?? emptySides());
+  const [submitted, setSubmitted] = useState(false);
 
-    const heroesQuery = useQuery({ queryKey: ['heroes'], queryFn: heroApi.getAll })
+  const heroesQuery = useQuery({ queryKey: ["heroes"], queryFn: heroApi.getAll });
 
-    const heroByName = useMemo(() => {
-        const list = Array.isArray(heroesQuery.data) ? heroesQuery.data : []
-        return new Map(list.map((h) => [h.name.trim().toLowerCase(), h]))
-    }, [heroesQuery.data])
+  const heroByName = useMemo(() => {
+    const list = Array.isArray(heroesQuery.data) ? heroesQuery.data : [];
+    return new Map(list.map(h => [h.name.trim().toLowerCase(), h]));
+  }, [heroesQuery.data]);
 
-    const heroNames = useMemo(
-        () => [...heroByName.values()].map((h) => h.name).sort((a, b) => a.localeCompare(b)),
-        [heroByName]
-    )
+  const heroNames = useMemo(
+    () => [...heroByName.values()].map(h => h.name).sort((a, b) => a.localeCompare(b)),
+    [heroByName]
+  );
 
-    const errors = useMemo(() => validate(sides, heroByName), [sides, heroByName])
+  const errors = useMemo(() => validate(sides, heroByName), [sides, heroByName]);
 
-    const resetForm = () => {
-        setVictory(false)
-        setFirstPick('left')
-        setSides(emptySides())
-        setSubmitted(false)
-    }
+  const resetForm = () => {
+    setVictory(false);
+    setFirstPick("left");
+    setSides(emptySides());
+    setSubmitted(false);
+  };
 
-    const mutation = useMutation({
-        mutationFn: (request) =>
-            isEditing ? matchApi.update(match.id, request) : matchApi.create(request),
-        onSuccess: () => {
-            // Refresh anything derived from match data (the homepage table uses these keys)
-            queryClient.invalidateQueries({ queryKey: ['matches'] })
-            queryClient.invalidateQueries({ queryKey: ['stats'] })
-            if (isEditing) onDone?.()
-            else resetForm()
-        },
-    })
+  const mutation = useMutation({
+    mutationFn: request => (isEditing ? updateMatch(match.id, request) : matchApi.create(request)),
+    onSuccess: () => {
+      // Refresh anything derived from match data (the homepage table uses these keys)
+      queryClient.invalidateQueries({ queryKey: ["matches"] });
+      queryClient.invalidateQueries({ queryKey: ["stats"] });
+      if (isEditing) onDone?.();
+      else resetForm();
+    },
+  });
 
-    const setSlot = (side, field, index, value) =>
-        setSides((prev) => ({
-            ...prev,
-            [side]: {
-                ...prev[side],
-                [field]: prev[side][field].map((v, i) => (i === index ? value : v)),
-            },
-        }))
+  const setSlot = (side, field, index, value) =>
+    setSides(prev => ({
+      ...prev,
+      [side]: {
+        ...prev[side],
+        [field]: prev[side][field].map((v, i) => (i === index ? value : v)),
+      },
+    }));
 
-    const setPostban = (side, index) =>
-        setSides((prev) => ({ ...prev, [side]: { ...prev[side], postban: index } }))
+  const setPostban = (side, index) =>
+    setSides(prev => ({ ...prev, [side]: { ...prev[side], postban: index } }));
 
-    const handleSubmit = (e) => {
-        e.preventDefault()
-        setSubmitted(true)
-        if (Object.keys(errors).length > 0) return
-        mutation.mutate(buildMatchRequest({ victory, firstPick, sides, heroByName }))
-    }
+  const handleSubmit = e => {
+    e.preventDefault();
+    setSubmitted(true);
+    if (Object.keys(errors).length > 0) return;
+    mutation.mutate(buildMatchRequest({ victory, firstPick, sides, heroByName }));
+  };
 
-    if (heroesQuery.isPending) return <p>Loading heroes...</p>
-    if (heroesQuery.error) return <p role="alert">Couldn't load heroes. Check the backend is running.</p>
+  if (heroesQuery.isPending) return <p>Loading heroes...</p>;
+  if (heroesQuery.error)
+    return <p role="alert">Couldn't load heroes. Check the backend is running.</p>;
 
-    const errorFor = (field) => (submitted ? errors[field] : undefined)
+  const errorFor = field => (submitted ? errors[field] : undefined);
 
-    return (
-        <form className="match-form" onSubmit={handleSubmit} noValidate>
-            <h2>{isEditing ? 'Edit match' : 'Add match'}</h2>
+  return (
+    <form className="match-form" onSubmit={handleSubmit} noValidate>
+      <h2>{isEditing ? "Edit match" : "Add match"}</h2>
 
-            <datalist id="hero-options">
-                {heroNames.map((name) => (
-                    <option key={name} value={name} />
-                ))}
-            </datalist>
+      <datalist id="hero-options">
+        {heroNames.map(name => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
 
-            <div className="match-form__result">
-                <label>
-                    <input type="checkbox" checked={victory} onChange={(e) => setVictory(e.target.checked)} />
-                    Victory (your team won)
+      <div className="match-form__result">
+        <label>
+          <input type="checkbox" checked={victory} onChange={e => setVictory(e.target.checked)} />
+          Victory (your team won)
+        </label>
+      </div>
+
+      <div className="match-form__sides">
+        {SIDES.map(({ key, title }) => (
+          <fieldset className="side" key={key}>
+            <legend>{title}</legend>
+
+            <label className="side__firstpick">
+              <input
+                type="radio"
+                name="firstPick"
+                value={key}
+                checked={firstPick === key}
+                onChange={() => setFirstPick(key)}
+              />
+              First pick
+            </label>
+
+            <h3>Prebans (optional)</h3>
+            {sides[key].prebans.map((name, i) => (
+              <div className="slot" key={i}>
+                <HeroInput
+                  value={name}
+                  onChange={v => setSlot(key, "prebans", i, v)}
+                  label={`${title} preban ${i + 1}`}
+                  error={errorFor(`${key}.prebans.${i}`)}
+                />
+              </div>
+            ))}
+
+            <h3>Picks</h3>
+            {sides[key].picks.map((name, i) => (
+              <div className="slot" key={i}>
+                <HeroInput
+                  value={name}
+                  onChange={v => setSlot(key, "picks", i, v)}
+                  label={`${title} pick ${i + 1}`}
+                  error={errorFor(`${key}.picks.${i}`)}
+                />
+                <label className="postban">
+                  <input
+                    type="radio"
+                    name={`postban-${key}`}
+                    checked={sides[key].postban === i}
+                    onChange={() => setPostban(key, i)}
+                    aria-label={`${title} pick ${i + 1} was postbanned`}
+                  />
+                  Postban
                 </label>
-            </div>
-
-            <div className="match-form__sides">
-                {SIDES.map(({ key, title }) => (
-                    <fieldset className="side" key={key}>
-                        <legend>{title}</legend>
-
-                        <label className="side__firstpick">
-                            <input
-                                type="radio"
-                                name="firstPick"
-                                value={key}
-                                checked={firstPick === key}
-                                onChange={() => setFirstPick(key)}
-                            />
-                            First pick
-                        </label>
-
-                        <h3>Prebans (optional)</h3>
-                        {sides[key].prebans.map((name, i) => (
-                            <div className="slot" key={i}>
-                                <HeroInput
-                                    value={name}
-                                    onChange={(v) => setSlot(key, 'prebans', i, v)}
-                                    label={`${title} preban ${i + 1}`}
-                                    error={errorFor(`${key}.prebans.${i}`)}
-                                />
-                            </div>
-                        ))}
-
-                        <h3>Picks</h3>
-                        {sides[key].picks.map((name, i) => (
-                            <div className="slot" key={i}>
-                                <HeroInput
-                                    value={name}
-                                    onChange={(v) => setSlot(key, 'picks', i, v)}
-                                    label={`${title} pick ${i + 1}`}
-                                    error={errorFor(`${key}.picks.${i}`)}
-                                />
-                                <label className="postban">
-                                    <input
-                                        type="radio"
-                                        name={`postban-${key}`}
-                                        checked={sides[key].postban === i}
-                                        onChange={() => setPostban(key, i)}
-                                        aria-label={`${title} pick ${i + 1} was postbanned`}
-                                    />
-                                    Postban
-                                </label>
-                            </div>
-                        ))}
-                        {errorFor(`${key}.postban`) && (
-                            <span className="field__error">{errorFor(`${key}.postban`)}</span>
-                        )}
-                    </fieldset>
-                ))}
-            </div>
-
-            {submitted && Object.keys(errors).length > 0 && (
-                <p role="alert" className="match-form__error">Please fix the highlighted fields.</p>
+              </div>
+            ))}
+            {errorFor(`${key}.postban`) && (
+              <span className="field__error">{errorFor(`${key}.postban`)}</span>
             )}
-            {mutation.isError && (
-                <p role="alert" className="match-form__error">Couldn't save: {getErrorMessage(mutation.error)}</p>
-            )}
-            {mutation.isSuccess && (
-                <p role="status" className="match-form__success">Match saved.</p>
-            )}
+          </fieldset>
+        ))}
+      </div>
 
-            <div className="match-form__buttons">
-                <button type="submit" disabled={mutation.isPending}>
-                    {mutation.isPending ? 'Saving...' : isEditing ? 'Save changes' : 'Submit match'}
-                </button>
-                {isEditing && (
-                    <button type="button" className="secondary" onClick={onDone}>Cancel</button>
-                )}
-            </div>
-        </form>
-    )
+      {submitted && Object.keys(errors).length > 0 && (
+        <p role="alert" className="match-form__error">
+          Please fix the highlighted fields.
+        </p>
+      )}
+      {mutation.isError && (
+        <p role="alert" className="match-form__error">
+          Couldn't save: {getErrorMessage(mutation.error)}
+        </p>
+      )}
+      {mutation.isSuccess && (
+        <p role="status" className="match-form__success">
+          Match saved.
+        </p>
+      )}
+
+      <div className="match-form__buttons">
+        <button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending ? "Saving..." : isEditing ? "Save changes" : "Submit match"}
+        </button>
+        {isEditing && (
+          <button type="button" className="secondary" onClick={onDone}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  );
 }
 
 export default MatchForm

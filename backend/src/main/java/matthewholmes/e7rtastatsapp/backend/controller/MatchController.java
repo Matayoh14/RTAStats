@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import matthewholmes.e7rtastatsapp.backend.dto.MatchRequest;
 import matthewholmes.e7rtastatsapp.backend.dto.MatchResponse;
+import matthewholmes.e7rtastatsapp.backend.security.AuthUser;
 import matthewholmes.e7rtastatsapp.backend.service.MatchService;
 
 @RestController
@@ -27,8 +29,9 @@ public class MatchController {
 	private final MatchService matchService;
 	
 	@PostMapping
-	public ResponseEntity<MatchResponse> createMatch(@Valid @RequestBody MatchRequest request) {
-		return new ResponseEntity<>(matchService.createMatch(request), HttpStatus.CREATED);
+	public ResponseEntity<MatchResponse> createMatch(@Valid @RequestBody MatchRequest request,
+	        @AuthenticationPrincipal AuthUser user) {
+	    return new ResponseEntity<>(matchService.createMatch(request, user.id()), HttpStatus.CREATED);
 	}
 	
 	@GetMapping

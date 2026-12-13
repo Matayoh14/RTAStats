@@ -40,6 +40,10 @@ public class Match {
 	@Column(nullable = false)
 	private int userTeam; // 1 or 2 (1 = fpTeam, 2 = 2nd pick)
 	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "owner_id")
+	private User owner;
+	
 	private LocalDateTime createdAt;
 	
 	private LocalDateTime updatedAt;

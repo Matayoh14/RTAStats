@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { matchApi, getErrorMessage } from '../services/APIService'
+import { matchApi, myMatchApi, getErrorMessage } from "../services/APIService";
 import MatchForm from './MatchForm.jsx'
 import '../MatchAdmin.css'
 
@@ -37,21 +37,25 @@ function PickNames({ picks }) {
     )
 }
 
-function MatchAdmin() {
+// mode="admin": every match, through the admin-only endpoints.
+// mode="mine": only the logged-in user's own matches, through /api/me/matches.
+function MatchAdmin({ mode = 'admin' }) {
     const queryClient = useQueryClient()
+    const isMine = mode === "mine";
+    const api = isMine ? myMatchApi : matchApi;
     const [editingMatch, setEditingMatch] = useState(null)
 
-    const matchesQuery = useQuery({ queryKey: ['matches', 'all'], queryFn: matchApi.getAll })
+    const matchesQuery = useQuery({ queryKey: ["matches", mode], queryFn: api.getAll });
     const matches = Array.isArray(matchesQuery.data) ? matchesQuery.data : []
 
     const deleteMutation = useMutation({
-        mutationFn: matchApi.remove,
-        onSuccess: (_data, deletedId) => {
-            queryClient.invalidateQueries({ queryKey: ['matches'] })
-            queryClient.invalidateQueries({ queryKey: ['stats'] })
-            if (editingMatch?.id === deletedId) setEditingMatch(null)
-        },
-    })
+      mutationFn: api.remove,
+      onSuccess: (_data, deletedId) => {
+        queryClient.invalidateQueries({ queryKey: ["matches"] });
+        queryClient.invalidateQueries({ queryKey: ["stats"] });
+        if (editingMatch?.id === deletedId) setEditingMatch(null);
+      },
+    });
 
     const handleEdit = (match) => {
         setEditingMatch(match)
@@ -65,86 +69,100 @@ function MatchAdmin() {
     }
 
     return (
-        <section className="match-admin">
-            {editingMatch && (
-                <MatchForm
-                    key={editingMatch.id}
-                    match={editingMatch}
-                    onDone={() => setEditingMatch(null)}
-                />
-            )}
+      <section className="match-admin">
+        {editingMatch && (
+          <MatchForm
+            key={editingMatch.id}
+            match={editingMatch}
+            updateMatch={api.update}
+            onDone={() => setEditingMatch(null)}
+          />
+        )}
 
-            <h2>Manage matches</h2>
+        <h2>{isMine ? "My matches" : "Manage matches"}</h2>
 
-            {deleteMutation.isError && (
-                <p role="alert" className="match-admin__error">
-                    Couldn't delete: {getErrorMessage(deleteMutation.error)}
-                </p>
-            )}
+        {deleteMutation.isError && (
+          <p role="alert" className="match-admin__error">
+            Couldn't delete: {getErrorMessage(deleteMutation.error)}
+          </p>
+        )}
 
-            {matchesQuery.isPending && <p>Loading matches...</p>}
-            {matchesQuery.error && <p role="alert">Couldn't load matches. Check the backend is running.</p>}
-            {matchesQuery.isSuccess && matches.length === 0 && <p>No matches yet.</p>}
+        {matchesQuery.isPending && <p>Loading matches...</p>}
+        {matchesQuery.error && (
+          <p role="alert">Couldn't load matches. Check the backend is running.</p>
+        )}
+        {matchesQuery.isSuccess && matches.length === 0 && (
+          <p>{isMine ? "You haven't logged any matches yet." : "No matches yet."}</p>
+        )}
 
-            {matches.length > 0 && (
-                <div className="match-admin__scroll">
-                    <table className="match-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Date</th>
-                                <th scope="col">Result</th>
-                                <th scope="col">Team 1 (first pick)</th>
-                                <th scope="col">Team 2</th>
-                                <th scope="col">Prebans</th>
-                                <th scope="col">Check</th>
-                                <th scope="col"><span className="sr-only">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {matches.map((match) => {
-                                const problems = findProblems(match)
-                                return (
-                                    <tr key={match.id} className={editingMatch?.id === match.id ? 'editing' : undefined}>
-                                        <td>{formatDate(match.createdAt)}</td>
-                                        <td>{match.fpWin ? 'Team 1 won' : 'Team 2 won'}</td>
-                                        <td><PickNames picks={picksFor(match, 1)} /></td>
-                                        <td><PickNames picks={picksFor(match, 2)} /></td>
-                                        <td>
-                                            {match.prebans.length > 0
-                                                ? match.prebans.map((h) => h.name).join(', ')
-                                                : '–'}
-                                        </td>
-                                        <td>
-                                            {problems.length === 0 ? (
-                                                'OK'
-                                            ) : (
-                                                <ul className="problems">
-                                                    {problems.map((text) => (
-                                                        <li key={text}>{text}</li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </td>
-                                        <td className="actions">
-                                            <button type="button" onClick={() => handleEdit(match)}>Edit</button>
-                                            <button
-                                                type="button"
-                                                className="danger"
-                                                onClick={() => handleDelete(match)}
-                                                disabled={deleteMutation.isPending}
-                                            >
-                                                Delete
-                                            </button>
-                                        </td>
-                                    </tr>
-                                )
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-        </section>
-    )
+        {matches.length > 0 && (
+          <div className="match-admin__scroll">
+            <table className="match-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Team 1 (first pick)</th>
+                  <th scope="col">Team 2</th>
+                  <th scope="col">Prebans</th>
+                  <th scope="col">Check</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {matches.map(match => {
+                  const problems = findProblems(match);
+                  return (
+                    <tr
+                      key={match.id}
+                      className={editingMatch?.id === match.id ? "editing" : undefined}
+                    >
+                      <td>{formatDate(match.createdAt)}</td>
+                      <td>{match.fpWin ? "Team 1 won" : "Team 2 won"}</td>
+                      <td>
+                        <PickNames picks={picksFor(match, 1)} />
+                      </td>
+                      <td>
+                        <PickNames picks={picksFor(match, 2)} />
+                      </td>
+                      <td>
+                        {match.prebans.length > 0 ? match.prebans.map(h => h.name).join(", ") : "–"}
+                      </td>
+                      <td>
+                        {problems.length === 0 ? (
+                          "OK"
+                        ) : (
+                          <ul className="problems">
+                            {problems.map(text => (
+                              <li key={text}>{text}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </td>
+                      <td className="actions">
+                        <button type="button" onClick={() => handleEdit(match)}>
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => handleDelete(match)}
+                          disabled={deleteMutation.isPending}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    );
 }
 
 export default MatchAdmin

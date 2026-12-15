@@ -27,4 +27,8 @@ public interface MatchRepository extends JpaRepository<Match, String> {
 	
 	@Query("SELECT DISTINCT m FROM Match m JOIN m.picks p WHERE p.hero.id = :heroId AND p.banned = false AND ((m.fpWin = false AND p.team = 1) OR (m.fpWin = true AND p.team = 2))")
 	List<Match> findMatchesByHeroIdWhereHeroLost(@Param("heroId") String heroId);
+	
+	List<Match> findAllByOwnerIdOrderByCreatedAtDesc(String ownerId);
+
+	Optional<Match> findByIdAndOwnerId(String id, String ownerId);
 }

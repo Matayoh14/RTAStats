@@ -7,8 +7,10 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 import matthewholmes.e7rtastatsapp.backend.dto.MatchRequest;
@@ -21,22 +23,22 @@ import matthewholmes.e7rtastatsapp.backend.model.MatchHero;
 import matthewholmes.e7rtastatsapp.backend.model.Hero;
 import matthewholmes.e7rtastatsapp.backend.repository.HeroRepository;
 import matthewholmes.e7rtastatsapp.backend.repository.MatchRepository;
+import matthewholmes.e7rtastatsapp.backend.repository.UserRepository;
 
 @Service
 @RequiredArgsConstructor
 public class MatchService {
 
+	private final UserRepository userRepository;
 	private final HeroRepository heroRepository;
 	private final MatchRepository matchRepository;
 	
 	@Transactional
-	public MatchResponse createMatch(MatchRequest request) {
-		// TODO: user authentication
-		Match match = new Match();
-		applyRequest(match, request);
-
-		Match saved = matchRepository.save(match);
-		return mapToResponse(saved);
+	public MatchResponse createMatch(MatchRequest request, String ownerId) {
+	    Match match = new Match();
+	    match.setOwner(userRepository.getReferenceById(ownerId));
+	    applyRequest(match, request);
+	    return mapToResponse(matchRepository.save(match));
 	}
 	
 	@Transactional(readOnly = true)
@@ -91,6 +93,30 @@ public class MatchService {
 				.stream()
 				.map(this::mapToResponse)
 				.collect(Collectors.toList());
+	}
+	
+	@Transactional(readOnly = true)
+	public List<MatchResponse> getMatchesForOwner(String ownerId) {
+	    return matchRepository.findAllByOwnerIdOrderByCreatedAtDesc(ownerId)
+	            .stream().map(this::mapToResponse).collect(Collectors.toList());
+	}
+
+	@Transactional
+	public MatchResponse updateOwnMatch(MatchRequest request, String matchId, String ownerId) {
+	    Match match = findOwnMatch(matchId, ownerId);
+	    applyRequest(match, request);
+	    return mapToResponse(matchRepository.save(match));
+	}
+
+	@Transactional
+	public void deleteOwnMatch(String matchId, String ownerId) {
+	    matchRepository.delete(findOwnMatch(matchId, ownerId));
+	}
+
+	// Someone else's match gets the same "not found" as a missing one, so IDs can't be probed
+	private Match findOwnMatch(String matchId, String ownerId) {
+	    return matchRepository.findByIdAndOwnerId(matchId, ownerId)
+	            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Match not found"));
 	}
 	
 	@Transactional

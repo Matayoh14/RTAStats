@@ -71,6 +71,13 @@ export const matchApi = {
     remove: (id) => api.delete(`/matches/${seg(id)}`).then(data),
 };
 
+// ---------- My Matches (/api/me/matches) ----------
+export const myMatchApi = {
+    getAll: () => api.get('/me/matches').then(data),
+    update: (id, match) => api.put(`/me/matches/${seg(id)}`, match).then(data),
+    remove: (id) => api.delete(`/me/matches/${seg(id)}`).then(data),
+}
+
 export function getErrorMessage(error) {
     return (
         error.response?.data?.message ??

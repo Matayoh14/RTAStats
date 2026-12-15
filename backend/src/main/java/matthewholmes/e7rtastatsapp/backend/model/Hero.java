@@ -45,7 +45,7 @@ public class Hero {
     }
 	
 	public enum HeroElement {
-		FIRE, ICE, EARTH, LIGHT, DARK
+		FIRE, ICE, EARTH, LIGHT, DARK, AETHER
 	}
 	
 	public enum HeroClass {

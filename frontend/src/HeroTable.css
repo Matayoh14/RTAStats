@@ -36,6 +36,7 @@
 .hero-table tbody tr[data-element="ICE"] { background: #d6e6f5; } /* pale blue   */
 .hero-table tbody tr[data-element="DARK"]  { background: #e2d8f0; } /* pale purple */
 .hero-table tbody tr[data-element="LIGHT"] { background: #f3ead3; } /* beige       */
+.hero-table tbody tr[data-element="AETHER"] { background: #ffffff; } /* white */
 
 .hero-table tbody tr + tr td {
     border-top: 1px solid rgba(255, 255, 255, 0.7);
